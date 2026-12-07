@@ -8,15 +8,19 @@ namespace Sts2AncientReroll;
 /// Entry point. The loader calls <see cref="Initialize"/> (must be static) after loading
 /// Sts2AncientReroll.dll next to Sts2AncientReroll.json in &lt;game&gt;/mods/.
 ///
-/// Two features, patched independently so a game update that breaks one leaves the other working:
-///   * Reroll (Patches/AncientRerollPatch) -- a Reroll option on every Ancient offer.
-///   * Undo   (Patches/UndoPatches)        -- Keep / Undo after a boon resolves.
+/// The features are patched independently, so a game update that breaks one leaves the others working:
+///   * Reroll       (Patches/AncientRerollPatch) -- a Reroll option on every Ancient offer.
+///   * Boon undo    (Patches/UndoPatches)        -- Keep / Undo after a boon resolves.
+///   * Event undo   (Patches/EventUndoPatches)   -- Undo at the end of a ? room.
+///   * Card undo    (Patches/CardRewardPatches)  -- Undo on the rewards list after taking a card.
+///   * Room restart (RoomRestart)                -- the host's Restart in the pause menu.
+/// The mod began as Ancient Boon Reroll. The id stays, so it is still the same mod and Workshop item.
 /// </summary>
 [ModInitializer(nameof(Initialize))]
 public static class Main
 {
     public const string ModId = "Sts2AncientReroll";
-    public const string Version = "0.2.4";
+    public const string Version = "0.3.0";
 
     /// <summary>The game build this was verified against. Keep in step with the csproj + manifest.</summary>
     public const string VerifiedAgainstGameVersion = "0.111.1";
@@ -31,25 +35,11 @@ public static class Main
 
             // Fail closed, per feature: if a game patch moved a private member, log it and skip
             // that feature's patches rather than binding something half-working.
-            if (Patches.AncientRerollPatch.Resolve(out string? rerollError))
-            {
-                harmony.CreateClassProcessor(typeof(Patches.AncientRerollPatch)).Patch();
-                Logger.Info("Reroll enabled.");
-            }
-            else
-            {
-                Logger.Error($"Reroll disabled: {rerollError}.");
-            }
-
-            if (Patches.UndoPatches.Resolve(out string? undoError))
-            {
-                harmony.CreateClassProcessor(typeof(Patches.UndoPatches)).Patch();
-                Logger.Info("Undo enabled.");
-            }
-            else
-            {
-                Logger.Error($"Undo disabled: {undoError}.");
-            }
+            Enable(harmony, "Reroll", Patches.AncientRerollPatch.Resolve, typeof(Patches.AncientRerollPatch));
+            Enable(harmony, "Boon undo", Patches.UndoPatches.Resolve, typeof(Patches.UndoPatches));
+            Enable(harmony, "Event undo", Patches.EventUndoPatches.Resolve, typeof(Patches.EventUndoPatches));
+            Enable(harmony, "Card reward undo", Patches.CardRewardPatches.Resolve, typeof(Patches.CardRewardPatches));
+            Enable(harmony, "Room restart", RoomRestart.Resolve, typeof(RoomRestart), typeof(Patches.PauseMenuPatches));
 
             // 0.2.1: the potion belt display never shrinks on its own, so an Undo that takes potion
             // slots away left extra empty slots on screen. Display-only; skipped if it can't bind.
@@ -66,5 +56,18 @@ public static class Main
             // whole modded session with it.
             Logger.Error($"{ModId} failed to initialise: {ex}");
         }
+    }
+
+    private delegate bool Resolver(out string? error);
+
+    private static void Enable(Harmony harmony, string feature, Resolver resolve, params Type[] patches)
+    {
+        try
+        {
+            if (!resolve(out string? error)) { Logger.Error($"{feature} disabled: {error}."); return; }
+            foreach (var type in patches) harmony.CreateClassProcessor(type).Patch();
+            Logger.Info($"{feature} enabled.");
+        }
+        catch (Exception ex) { Logger.Error($"{feature} disabled: {ex}"); }
     }
 }

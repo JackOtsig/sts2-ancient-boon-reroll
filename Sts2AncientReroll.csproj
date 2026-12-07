@@ -22,7 +22,7 @@
   <PropertyGroup>
     <AssemblyName>Sts2AncientReroll</AssemblyName>
     <RootNamespace>Sts2AncientReroll</RootNamespace>
-    <Version>0.2.4</Version>
+    <Version>0.3.0</Version>
     <!-- Must match Sts2AncientReroll.json's min_game_version. Verified against this build. -->
     <Sts2VerifiedAgainst>0.111.1</Sts2VerifiedAgainst>
   </PropertyGroup>

@@ -18,7 +18,7 @@ namespace Sts2AncientReroll;
 /// The values go through L.T, so they are merged in the player's language (Strings.zhs.cs has the
 /// Chinese; other languages show the English, which beats a crash). Since a language switch drops
 /// our keys, the re-merge picks up the new language too.
-/// Avoid { and } in values (and translations) -- descriptions go through SmartFormat.
+/// { and } in values are SmartFormat variables (UndoCard uses {Card}); avoid them otherwise.
 /// </summary>
 internal static class Text
 {
@@ -33,6 +33,8 @@ internal static class Text
     internal const string UndoDescription = Prefix + "UNDO.description";
     internal const string ConfirmPage = Prefix + "CONFIRM.description";
     internal const string NoUndoPage = Prefix + "NOUNDO.description";
+    internal const string EventUndoDescription = Prefix + "EVENTUNDO.description";
+    internal const string UndoCard = Prefix + "UNDOCARD";
 
     /// <summary>Built per merge so the text matches the game's language at that moment.</summary>
     private static Dictionary<string, string> Values() => new()
@@ -45,6 +47,8 @@ internal static class Text
         [UndoDescription] = L.T("Take it back and choose again. The same boon always gives the same result."),
         [ConfirmPage] = L.T("Keep this boon, or take it back and choose again?"),
         [NoUndoPage] = L.T("This boon changes the map, so it can't be undone."),
+        [EventUndoDescription] = L.T("Go back to the start of this event and choose again."),
+        [UndoCard] = L.T("Undo") + ": {Card}",
     };
 
     /// <summary>A LocString for one of our keys, or null if it could not be made safe.</summary>

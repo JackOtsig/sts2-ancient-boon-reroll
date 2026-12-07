@@ -1,9 +1,9 @@
 {
   "id": "Sts2AncientReroll",
-  "name": "Ancient Boon Reroll",
+  "name": "Time Machine - Undo & Reroll",
   "author": "Jack",
-  "description": "Adds a Reroll option to every Ancient's boon offer, and lets you Keep or Undo a boon after you see what it gave you.",
-  "version": "0.2.4",
+  "description": "Reroll Ancients, undo boons, ? rooms and card rewards, and restart a fight from turn 1.",
+  "version": "0.3.0",
   "has_pck": false,
   "has_dll": true,
   "affects_gameplay": true,

@@ -18,5 +18,14 @@ internal static partial class L
             "撤回這次選擇並重新挑選。同一份賜福的結果總是相同的。",
         ["Keep this boon, or take it back and choose again?"] = "保留這份賜福，還是撤回並重新選擇？",
         ["This boon changes the map, so it can't be undone."] = "這份賜福會改變地圖，因此無法撤銷。",
+
+        // Undo at the end of a ? room
+        ["Go back to the start of this event and choose again."] = "回到此事件的開頭，重新選擇。",
+
+        // Host's button in the pause menu
+        ["Restart Fight"] = "重新開始戰鬥",
+        ["Restart Event"] = "重新開始事件",
+        ["Are you sure?"] = "確定嗎？",
+        ["Time rewound"] = "時光已倒流",
     };
 }

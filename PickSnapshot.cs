@@ -2,16 +2,19 @@ using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Runs;
 
 namespace Sts2AncientReroll;
 
 /// <summary>
-/// One player's state captured just before they pick an Ancient boon, and the code that puts it
-/// back when they choose Undo.
+/// One player's state captured just before they pick an Ancient boon or their first option in a
+/// ? room, and the code that puts it back when they choose Undo.
 ///
 /// WHY NOT Player.SyncWithSerializedPlayer: it is the game's own full restore, but it is SILENT --
 /// it rebuilds every relic, card and potion as a new object without firing RelicRemoved /
@@ -41,21 +44,40 @@ internal sealed class PickSnapshot
     private readonly RunLevelSnapshot _runLevel;
     private readonly object? _map;
 
-    private PickSnapshot(Player player)
+    private PickSnapshot(Player player, SetupState? setup)
     {
         _player = player;
         _save = player.ToSerializable();
+        if (setup is not null)
+        {
+            _save.Rng = setup.Rng;
+            _save.Odds = setup.Odds;
+            _save.RelicGrabBag = setup.RelicBag;
+        }
         _relics = player.Relics.ToList();
         _relicState = _relics.Select(r => Fingerprint(r.ToSerializable())).ToList();
         _deck = player.Deck.Cards.ToList();
         _deckState = _deck.Select(c => Fingerprint(c.ToSerializable())).ToList();
         _potionSlots = player.PotionSlots.ToList();
         _history = HistorySnapshot.Take(player);
-        _runLevel = RunLevelSnapshot.Take(player);
+        _runLevel = RunLevelSnapshot.Take(player, setup?.SharedBag);
         _map = player.RunState?.Map;
     }
 
-    internal static PickSnapshot Take(Player player) => new(player);
+    /// <param name="setup">
+    /// For ? rooms: the hidden state from before the event set itself up. Some events draw while
+    /// setting up (Relic Trader pulls three relics, Welcome to Wongo's one). Undo runs that setup
+    /// again, so those draws have to be rewound too or the event would offer different relics.
+    /// </param>
+    internal static PickSnapshot Take(Player player, SetupState? setup = null) => new(player, setup);
+
+    /// <summary>The random streams and relic pools as they were before an event set itself up.</summary>
+    internal sealed record SetupState(SerializablePlayerRngSet Rng, SerializablePlayerOddsSet Odds,
+                                      SerializableRelicGrabBag RelicBag, SerializableRelicGrabBag SharedBag)
+    {
+        internal static SetupState Take(Player p) => new(p.PlayerRng.ToSerializable(), p.PlayerOdds.ToSerializable(),
+            p.RelicGrabBag.ToSerializable(), p.RunState.SharedRelicGrabBag.ToSerializable());
+    }
 
     internal Player Player => _player;
 
@@ -108,6 +130,7 @@ internal sealed class PickSnapshot
         p.MaxEnergy = _save.MaxEnergy;
         p.Gold = _save.Gold;
 
+        var gained = p.Relics.Where(r => !_relics.Contains(r)).Select(r => r.Id).ToList();
         RestoreRelics(p);
         RestoreDeck(p);
         RestorePotions(p);
@@ -118,6 +141,7 @@ internal sealed class PickSnapshot
         // reference to the Rewards rng rewind with it. (0.2.2-0.2.3 needed RngRewind for this.)
         p.PlayerRng.LoadFromSerializable(_save.Rng);
         p.PlayerOdds.LoadFromSerializable(_save.Odds);
+        _runLevel.Restore(p, _save.RelicGrabBag, gained);   // before this player's own bag: it compares the two
         p.RelicGrabBag.LoadFromSerializable(_save.RelicGrabBag);
         p.DiscoveredCards = _save.DiscoveredCards.ToList();
         p.DiscoveredEnemies = _save.DiscoveredEnemies.ToList();
@@ -125,8 +149,6 @@ internal sealed class PickSnapshot
         p.DiscoveredPotions = _save.DiscoveredPotions.ToList();
         p.DiscoveredRelics = _save.DiscoveredRelics.ToList();
         _setExtraFields!.Invoke(p, new object[] { ExtraPlayerFields.FromSerializable(_save.ExtraFields) });
-
-        _runLevel.Restore();
 
         // Last, because the add/remove calls above may themselves log to history.
         _history?.Restore();
@@ -172,6 +194,25 @@ internal sealed class PickSnapshot
             var rebuilt = p.RunState.LoadCard(_save.Deck[i], p);
             p.Deck.AddInternal(rebuilt, Math.Min(i, p.Deck.Cards.Count), silent: false);
         }
+
+        RelinkSpoilsMaps(p);
+    }
+
+    /// <summary>
+    /// A Spoils Map card marks its treasure room on the map, and the mark points at the card object.
+    /// If Undo removed or rebuilt that card, move the mark to the card that is in the deck now.
+    /// </summary>
+    private static void RelinkSpoilsMaps(Player p)
+    {
+        if (p.RunState?.Map is not { } map) return;
+        foreach (var point in map.GetAllMapPoints())
+            foreach (var stale in point.Quests.OfType<SpoilsMap>()
+                         .Where(c => c.HasBeenRemovedFromState && c.Owner == p).ToList())
+                point.RemoveQuest(stale);
+
+        // The card's own hook, which adds the mark only if it belongs on this map and isn't there.
+        foreach (var card in p.Deck.Cards.OfType<SpoilsMap>().ToList())
+            card.AfterCardChangedPiles(card, PileType.None, null);
     }
 
     private void RestorePotions(Player p)
@@ -207,7 +248,7 @@ internal sealed class PickSnapshot
     /// as unchanged: re-adding the whole deck would spam the UI, and in-place edits to cards the
     /// boon didn't add are rare.
     /// </summary>
-    private static string Fingerprint(object value)
+    internal static string Fingerprint(object value)
     {
         try { return JsonSerializer.Serialize(value, value.GetType(), _fingerprintJson); }
         catch { return string.Empty; }

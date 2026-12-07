@@ -1,20 +1,34 @@
-# Ancient Boon Reroll
+# Time Machine - Undo & Reroll
 
 A mod for Slay the Spire 2. [Get it on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3816214795).
 
-Don't like the three boons an Ancient offered you? Reroll them.
+Take back a choice and make a different one. This mod used to be Ancient Boon Reroll. It still does that, and now it also covers ? rooms, card rewards and fights.
 
-Every Ancient, at the start of the run and at the start of each act, gets a **Reroll** option that deals you a new set of boons. The run is still random, but one bad offer no longer decides it before it has started. The game already does the same thing with the Driftwood relic.
+## Ancients
 
-Rerolls are per player, so in co-op everyone rerolls their own offer without waiting on anyone else.
+Every Ancient gets a **Reroll** option that deals you a new set of boons. After you take a boon you can **Keep** it, or **Undo** it and go back to the offer, including any rerolls you'd made.
 
-## Undo a boon
+## ? rooms
 
-Some boons only show you what they gave after you take them, like a random card. Now when you take a boon, the Ancient stops on a page with two buttons. **Keep** finishes the event as normal. **Undo** puts everything back the way it was and shows you the offer again, including any rerolls you'd made.
+When an event ends, there's an **Undo** next to Proceed. It puts everything back and starts the event again, so you can choose something else.
 
-Taking the same boon again gives the same result, so Undo is for trying a boon and switching to another one. It won't re-roll what a boon gives you.
+## Card rewards
 
-Golden Compass and Fur Coat change the map, so they can't be undone. When you take one of those, you only get a Keep button and a note explaining why.
+After you take a card, the rewards list gets an **Undo** row until you move on. It puts the card back and offers you the same cards again. Gold, potions and relics you took from the list stay with you.
+
+## Fights
+
+The pause menu gets a **Restart Fight** button that puts the fight back to the start of turn 1, with the same opening hand and the same enemies. In ? rooms it's **Restart Event**. In co-op only the host has the button, and it restarts the room for everyone without anyone leaving the run.
+
+## Good to know
+
+- There's no limit on any of it.
+- Making the same choice again gives the same result. Undo is for choosing something else.
+- In co-op, everyone undoes their own choices. Events the group votes on are the exception: Undo is put to a vote too.
+- Golden Compass and Fur Coat change the map, so they can't be undone.
+- Four events have no Undo: Battleworn Dummy, Crystal Sphere, The Merchant??? and War Historian, Repy. Choosing a fight in an event can't be undone either. Restart works for all of these.
+- If an event started the fight, Restart goes back to the start of the event.
+- Restart can't bring back a run you've already lost, and everyone has to be connected to use it.
 
 **Co-op:** this mod changes gameplay, so everyone in the lobby needs the same version of it or the game won't let them join.
 
@@ -35,9 +49,17 @@ The code in this repo is under the [MIT license](LICENSE). This is an unofficial
 
 ## 简体中文
 
-不满意先古之民给出的三个选项？可以重掷。每位先古之民（开局时和每一幕开始时）都会多出一个“重掷”选项，给你一组新的选项。多人游戏中，每位玩家各自重掷自己的选项。
+撤回一次选择，换一个试试。本模组原名 Ancient Boon Reroll，现在也支持问号房间、卡牌奖励和战斗。
 
-**撤销：**选择一个选项后，会停在一个有两个按钮的页面。“保留”照常结束事件；“撤销”会把一切恢复原样，并重新显示选项（包括你重掷过的）。再次选择同一个选项会得到相同的结果。黄金罗盘和皮草大衣会改变地图，因此无法撤销。
+**先古之民：**可以重掷选项；选择赐福后，可以保留或撤销。黄金罗盘和皮草大衣会改变地图，因此无法撤销。
+
+**问号房间：**事件结束时，“前进”旁边会多出“撤销”，把一切恢复原样并重新开始该事件。
+
+**卡牌奖励：**拿走一张牌后，奖励列表中会出现“撤销”，离开前都可以把牌放回去重新选择。
+
+**战斗：**暂停菜单中新增“重新开始战斗”，回到第一回合开始时，起始手牌和敌人都相同。多人游戏中只有房主有此按钮，对所有玩家生效，不会断开连接。
+
+以上均无次数限制。再次做出同样的选择会得到相同的结果。
 
 多人游戏中，所有玩家都需要安装相同版本的本模组，否则无法加入。
 
