@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ancient Boon Reroll. Spec: docs/10-spec-ancient-reroll.md
+
+    v0.1 is deliberately ZERO-DEPENDENCY: it references only the game's own assemblies
+    (sts2, 0Harmony, GodotSharp) via Directory.Build.props. No BaseLib, no RitsuLib.
+
+    Why: everything this mod needs turned out to be in the base game:
+      * Ancients are per-player (EventModel.IsShared == false) and each event derives its own
+        Rng from run seed + player slot + event-id hash, so a local reroll touches no
+        host-broadcast stream and no network message is required.
+      * The checksum hashes runState.Rng (NetFullCombatState.FromRun), which a reroll never advances, so there is no divergence window.
+      * The reroll button is a synthetic EventOption, so the game renders it with its own
+        button class, theme and controller focus ring, so no custom UI and no .pck are needed.
+    See research/decompiled-answers.md sections 6 and 3.
+
+    The one thing BaseLib would buy is SavedSpireField persistence for the reroll counter;
+    deferred to v0.2 (see "Known limitations" in the spec).
+  -->
+
+  <PropertyGroup>
+    <AssemblyName>Sts2AncientReroll</AssemblyName>
+    <RootNamespace>Sts2AncientReroll</RootNamespace>
+    <Version>0.2.4</Version>
+    <!-- Must match Sts2AncientReroll.json's min_game_version. Verified against this build. -->
+    <Sts2VerifiedAgainst>0.111.1</Sts2VerifiedAgainst>
+  </PropertyGroup>
+
+</Project>

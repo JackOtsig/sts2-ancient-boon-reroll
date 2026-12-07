@@ -1,0 +1,12 @@
+{
+  "id": "Sts2AncientReroll",
+  "name": "Ancient Boon Reroll",
+  "author": "Jack",
+  "description": "Adds a Reroll option to every Ancient's boon offer, and lets you Keep or Undo a boon after you see what it gave you.",
+  "version": "0.2.4",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "min_game_version": "0.111.1",
+  "dependencies": []
+}
