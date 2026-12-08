@@ -14,13 +14,15 @@ namespace Sts2AncientReroll;
 ///   * Event undo   (Patches/EventUndoPatches)   -- Undo at the end of a ? room.
 ///   * Card undo    (Patches/CardRewardPatches)  -- Undo on the rewards list after taking a card.
 ///   * Room restart (RoomRestart)                -- the host's Restart in the pause menu.
+///   * Shop undo    (Shop, Patches/ShopButtonPatches) -- take back purchases one at a time.
+///   * Rest undo    (Patches/RestSitePatches)    -- Undo after a choice at a rest site.
 /// The mod began as Ancient Boon Reroll. The id stays, so it is still the same mod and Workshop item.
 /// </summary>
 [ModInitializer(nameof(Initialize))]
 public static class Main
 {
     public const string ModId = "Sts2AncientReroll";
-    public const string Version = "0.3.0";
+    public const string Version = "0.5.0";
 
     /// <summary>The game build this was verified against. Keep in step with the csproj + manifest.</summary>
     public const string VerifiedAgainstGameVersion = "0.111.1";
@@ -39,6 +41,8 @@ public static class Main
             Enable(harmony, "Boon undo", Patches.UndoPatches.Resolve, typeof(Patches.UndoPatches));
             Enable(harmony, "Event undo", Patches.EventUndoPatches.Resolve, typeof(Patches.EventUndoPatches));
             Enable(harmony, "Card reward undo", Patches.CardRewardPatches.Resolve, typeof(Patches.CardRewardPatches));
+            Enable(harmony, "Shop undo", Shop.Resolve, typeof(Shop), typeof(Shop.Listener), typeof(Patches.ShopButtonPatches));
+            Enable(harmony, "Rest site undo", Patches.RestSitePatches.Resolve, typeof(Patches.RestSitePatches));
             Enable(harmony, "Room restart", RoomRestart.Resolve, typeof(RoomRestart), typeof(Patches.PauseMenuPatches));
 
             // 0.2.1: the potion belt display never shrinks on its own, so an Undo that takes potion

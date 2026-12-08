@@ -51,7 +51,7 @@ internal static class PauseMenuPatches
             if (container.GetNodeOrNull<NPauseMenuButton>(ButtonName) is not { } button) return;
 
             var target = RoomRestart.Available();
-            button.Visible = target != RoomRestart.Target.None;
+            button.Visible = ModMenuPage.ShowRestart && target != RoomRestart.Target.None;
             button.SetMeta("asked", false);
             button.Enable();
             SetLabel(button, target == RoomRestart.Target.Event ? L.T("Restart Event") : L.T("Restart Fight"));

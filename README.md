@@ -2,7 +2,7 @@
 
 A mod for Slay the Spire 2. [Get it on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3816214795).
 
-Take back a choice and make a different one. This mod used to be Ancient Boon Reroll. It still does that, and now it also covers ? rooms, card rewards and fights.
+Take back a choice and make a different one. This mod used to be Ancient Boon Reroll. It still does that, and now it also covers ? rooms, card rewards, shops, rest sites and fights.
 
 ## Ancients
 
@@ -16,6 +16,14 @@ When an event ends, there's an **Undo** next to Proceed. It puts everything back
 
 After you take a card, the rewards list gets an **Undo** row until you move on. It puts the card back and offers you the same cards again. Gold, potions and relics you took from the list stay with you.
 
+## Shops
+
+An **Undo** button names your last purchase and takes it back: you get your gold, and the item goes back on sale at the same price. Press it again for the purchase before that. It works for cards, relics, potions and card removal.
+
+## Rest sites
+
+After you rest, smith or do anything else, **Undo** is there next to Proceed. With Miniature Tent it takes back one choice at a time.
+
 ## Fights
 
 The pause menu gets a **Restart Fight** button that puts the fight back to the start of turn 1, with the same opening hand and the same enemies. In ? rooms it's **Restart Event**. In co-op only the host has the button, and it restarts the room for everyone without anyone leaving the run.
@@ -25,8 +33,9 @@ The pause menu gets a **Restart Fight** button that puts the fight back to the s
 - There's no limit on any of it.
 - Making the same choice again gives the same result. Undo is for choosing something else.
 - In co-op, everyone undoes their own choices. Events the group votes on are the exception: Undo is put to a vote too.
+- In shops and at rest sites, you can't undo something once anything else has changed, like drinking the potion you bought.
 - Golden Compass and Fur Coat change the map, so they can't be undone.
-- Four events have no Undo: Battleworn Dummy, Crystal Sphere, The Merchant??? and War Historian, Repy. Choosing a fight in an event can't be undone either. Restart works for all of these.
+- Three events have no Undo: Battleworn Dummy, Crystal Sphere and War Historian, Repy. Choosing a fight in an event can't be undone either. Restart works for all of these.
 - If an event started the fight, Restart goes back to the start of the event.
 - Restart can't bring back a run you've already lost, and everyone has to be connected to use it.
 
@@ -49,13 +58,17 @@ The code in this repo is under the [MIT license](LICENSE). This is an unofficial
 
 ## 简体中文
 
-撤回一次选择，换一个试试。本模组原名 Ancient Boon Reroll，现在也支持问号房间、卡牌奖励和战斗。
+撤回一次选择，换一个试试。本模组原名 Ancient Boon Reroll，现在也支持问号房间、卡牌奖励、商店、休息处和战斗。
 
 **先古之民：**可以重掷选项；选择赐福后，可以保留或撤销。黄金罗盘和皮草大衣会改变地图，因此无法撤销。
 
 **问号房间：**事件结束时，“前进”旁边会多出“撤销”，把一切恢复原样并重新开始该事件。
 
 **卡牌奖励：**拿走一张牌后，奖励列表中会出现“撤销”，离开前都可以把牌放回去重新选择。
+
+**商店：**“撤销”按钮会显示你最近一次购买的物品，点击即可退回：金币返还，物品以原价重新上架。可以逐个撤销，卡牌、遗物、药水和移除卡牌都支持。买来的药水喝掉之后就不能撤销了。
+
+**休息处：**做出选择后，可以撤销并重新选择。
 
 **战斗：**暂停菜单中新增“重新开始战斗”，回到第一回合开始时，起始手牌和敌人都相同。多人游戏中只有房主有此按钮，对所有玩家生效，不会断开连接。
 

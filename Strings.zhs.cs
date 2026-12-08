@@ -1,7 +1,7 @@
 namespace Sts2Loc;
 
 /// <summary>Simplified Chinese (zhs) text for Sts2AncientReroll. Keys are the exact English passed to L.T / L.F.</summary>
-/// <remarks>Values are merged into the game's "ancients" loc table and go through SmartFormat: no { or }.</remarks>
+/// <remarks>Values are merged into the game's "ancients" loc table and go through SmartFormat: no { or } except the named ones.</remarks>
 internal static partial class L
 {
     private static readonly Dictionary<string, string> Zhs = new()
@@ -22,10 +22,26 @@ internal static partial class L
         // Undo at the end of a ? room
         ["Go back to the start of this event and choose again."] = "回到此事件的开头，重新选择。",
 
+        // Undo in a shop: item name, then price
+        ["Undo: {0} ({1} gold)"] = "撤销：{0}（{1}金币）",
+        ["Can't undo: {0}"] = "无法撤销：{0}",
+
+        // Undo at a rest site ({Option} is the game's name for what was chosen)
+        ["Take back {Option} and choose again."] = "撤回{Option}，重新选择。",
+        ["Something else has changed since, so this can't be undone."] = "之后又发生了其他变化，因此无法撤销。",
+
         // Host's button in the pause menu
         ["Restart Fight"] = "重新开始战斗",
         ["Restart Event"] = "重新开始事件",
         ["Are you sure?"] = "确定吗？",
         ["Time rewound"] = "时光已倒流",
+
+        // SSMM: settings and Control Panel
+        ["Show Restart in the pause menu"] =
+            "在暂停菜单中显示重新开始按钮",
+        ["Only the host and solo players have this button."] =
+            "只有房主和单人玩家有这个按钮。",
+        ["Show Undo in shops"] =
+            "在商店中显示撤销按钮",
     };
 }

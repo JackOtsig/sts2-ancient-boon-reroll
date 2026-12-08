@@ -70,4 +70,28 @@ internal static class Text
             return null;
         }
     }
+
+    // ------------------------------------------------------------------ rest sites
+
+    // A rest site option builds its name from its id, always in this table, so the text has to go there.
+    internal const string RestSiteTable = "rest_site_ui";
+    internal const string RestSiteUndoId = "STS2TIMEMACHINE_UNDO";
+    internal const string RestSiteUndoDescription = "OPTION_" + RestSiteUndoId + ".description";
+    internal const string RestSiteUndoBlocked = "OPTION_" + RestSiteUndoId + ".descriptionDisabled";
+    private const string RestSiteUndoName = "OPTION_" + RestSiteUndoId + ".name";
+
+    /// <summary>False if the text couldn't be added, in which case the option must not be shown.</summary>
+    internal static bool AddRestSiteText()
+    {
+        var table = LocManager.Instance?.GetTable(RestSiteTable);
+        if (table is null) return false;
+        if (!table.HasEntry(RestSiteUndoName))
+            table.MergeWith(new Dictionary<string, string>
+            {
+                [RestSiteUndoName] = L.T("Undo"),
+                [RestSiteUndoDescription] = L.T("Take back {Option} and choose again."),
+                [RestSiteUndoBlocked] = L.T("Something else has changed since, so this can't be undone."),
+            });
+        return table.HasEntry(RestSiteUndoName);
+    }
 }
