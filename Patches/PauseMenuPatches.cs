@@ -54,7 +54,8 @@ internal static class PauseMenuPatches
             button.Visible = ModMenuPage.ShowRestart && target != RoomRestart.Target.None;
             button.SetMeta("asked", false);
             button.Enable();
-            SetLabel(button, target == RoomRestart.Target.Event ? L.T("Restart Event") : L.T("Restart Fight"));
+            string label = target == RoomRestart.Target.Event ? L.T("Restart Event") : L.T("Restart Fight");
+            SetLabel(button, RoomRestart.RestartsLeft() is { } left ? $"{label} ({left})" : label);
 
             // Controller up/down, as NPauseMenu._Ready sets it, with our button included.
             var buttons = container.GetChildren().OfType<NPauseMenuButton>().Where(b => b.Visible).ToList();
@@ -70,7 +71,7 @@ internal static class PauseMenuPatches
 
     private static void Pressed(NPauseMenuButton button)
     {
-        if (!button.GetMeta("asked", false).AsBool())
+        if (ModMenuPage.AskBeforeRestart && !button.GetMeta("asked", false).AsBool())
         {
             button.SetMeta("asked", true);
             SetLabel(button, L.T("Are you sure?"));

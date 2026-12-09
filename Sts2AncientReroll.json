@@ -3,7 +3,7 @@
   "name": "Time Machine - Undo & Reroll",
   "author": "Jack",
   "description": "Reroll Ancients, undo boons, ? rooms, card rewards, shop purchases and rest sites, and restart a fight from turn 1.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "has_pck": false,
   "has_dll": true,
   "affects_gameplay": true,

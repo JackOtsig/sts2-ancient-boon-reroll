@@ -122,6 +122,7 @@ internal static class RoomRestart
         if (_busy || _roomStart is null || !manager.IsInProgress || manager.IsGameOver || !_enteringRoom.IsCompleted) return Target.None;
         if (manager.NetService.Type is not (NetGameType.Singleplayer or NetGameType.Host)) return Target.None;
         if (manager.DebugOnlyGetState() is not { } state) return Target.None;
+        if (RestartsLeft() == 0) return Target.None;
         // Someone who has dropped out couldn't follow. Wait for them to come back.
         if (manager.NetService.Type == NetGameType.Host && manager.RunLobby?.Players.Count != state.Players.Count) return Target.None;
 
@@ -132,6 +133,18 @@ internal static class RoomRestart
             _ => Target.None,
         };
     }
+
+    private static (long run, int act, int rooms) _countedRoom;
+    private static int _restarts;
+
+    /// <summary>The room we're in, told apart from every other room of every other run.</summary>
+    private static (long, int, int) ThisRoom() =>
+        (_roomStart!.StartTime, _roomStart.CurrentActIndex, _roomStart.VisitedMapCoords.Count);
+
+    /// <summary>Null for no limit.</summary>
+    internal static int? RestartsLeft() =>
+        ModMenuPage.RestartLimit <= 0 || _roomStart is null ? null
+        : Math.Max(0, ModMenuPage.RestartLimit - (_countedRoom == ThisRoom() ? _restarts : 0));
 
     [HarmonyPatch(typeof(CombatReplayWriter), nameof(CombatReplayWriter.RecordInitialState))]
     [HarmonyPostfix]
@@ -158,6 +171,8 @@ internal static class RoomRestart
         }
 
         var save = _roomStart!;
+        if (_countedRoom != ThisRoom()) (_countedRoom, _restarts) = (ThisRoom(), 0);
+        _restarts++;
         Main.Logger.Info($"Restarting the room ({net.Type}).");
         await Reload(net, save, () => { if (net.Type == NetGameType.Host) net.SendMessage(new Sts2TimeMachineRestartMessage { run = save }); });
     }

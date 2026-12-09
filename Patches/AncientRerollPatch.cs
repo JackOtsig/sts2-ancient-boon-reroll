@@ -88,7 +88,7 @@ internal static class AncientRerollPatch
             if (__result is null || __result.Count == 0) return;
             if (__result.Count == 1 && __result[0].IsProceed) return;
 
-            if (!RerollState.CanReroll(player, __instance)) return;
+            if (Rules.RerollsLeft(__instance) == 0) return;
 
             var rerollOption = BuildRerollOption(__instance, player);
             if (rerollOption is null) return;   // unsafe to render; leave vanilla alone
@@ -126,7 +126,9 @@ internal static class AncientRerollPatch
         // Our own text (Text.cs merges it into the live loc table). Fall back to the game's
         // localized "Reroll" for both lines if the merge can't be verified.
         var title = Text.Get(Text.RerollTitle) ?? RerollLabel();
-        var description = Text.Get(Text.RerollDescription) ?? title;
+        int? left = Rules.RerollsLeft(ancient);
+        var description = Text.Get(left is null ? Text.RerollDescription : Text.RerollsLeftDescription) ?? title;
+        if (left is not null) description?.Add("Left", left.Value);
         if (title is null || description is null) return null;
 
         return new EventOption(
@@ -168,8 +170,8 @@ internal static class AncientRerollPatch
     {
         try
         {
-            if (!RerollState.CanReroll(player, ancient)) return Task.CompletedTask;
-            RerollState.RecordReroll(player, ancient);
+            if (Rules.RerollsLeft(ancient) == 0) return Task.CompletedTask;
+            Rules.RerollUsed(ancient);
 
             // Re-invoking the WRAPPER (not raw GenerateInitialOptions) preserves
             // Hook.ShouldAllowAncient, DebugOption and ReplaceNullOptions -- and lets other
@@ -186,7 +188,7 @@ internal static class AncientRerollPatch
             // Re-entering the initial page is exactly what a vanilla multi-page event does.
             _setEventState!.Invoke(ancient, new object[] { ancient.InitialDescription, fresh });
 
-            int? left = RerollState.Remaining(player, ancient);
+            int? left = Rules.RerollsLeft(ancient);
             Main.Logger.Info($"Rerolled {ancient.Id.Entry}" + (left.HasValue ? $" ({left} left)" : " (unlimited)"));
         }
         catch (Exception ex)

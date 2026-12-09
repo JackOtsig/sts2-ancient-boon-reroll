@@ -9,6 +9,7 @@ internal static partial class L
         // Reroll option on an Ancient's offer ("Reroll" matches the game's own card-reward 重掷)
         ["Reroll"] = "重骰",
         ["Deal a fresh set of boons."] = "重新給出一組賜福。",
+        ["Deal a fresh set of boons. Rerolls left: {Left}"] = "重新給出一組賜福。剩餘次數：{Left}",
 
         // Keep / Undo page after a boon resolves
         ["Keep"] = "保留",
@@ -29,6 +30,7 @@ internal static partial class L
         // Undo at a rest site ({Option} is the game's name for what was chosen)
         ["Take back {Option} and choose again."] = "撤回{Option}，重新選擇。",
         ["Something else has changed since, so this can't be undone."] = "之後又發生了其他變化，因此無法撤銷。",
+        ["You have no undos left in this room."] = "你在這個房間裡沒有撤銷次數了。",
 
         // Host's button in the pause menu
         ["Restart Fight"] = "重新開始戰鬥",
@@ -41,7 +43,20 @@ internal static partial class L
             "在暫停選單中顯示重新開始按鈕",
         ["Only the host and solo players have this button."] =
             "只有房主和單人玩家有這個按鈕。",
-        ["Show Undo in shops"] =
-            "在商店中顯示撤銷按鈕",
+        ["Ancients"] = "遠古之民",
+        ["Reroll boons"] = "重骰賜福",
+        ["Rerolls at each Ancient"] = "每位遠古之民的重骰次數",
+        ["For each player. 0 means no limit."] = "每位玩家分別計算。0表示不限次數。",
+        ["Undo boons"] = "撤銷賜福",
+        ["Question mark rooms"] = "問號房間",
+        ["Card rewards"] = "卡牌獎勵",
+        ["Shop purchases"] = "商店購買",
+        ["Rest sites"] = "休息處",
+        ["Undos in each room"] = "每個房間的撤銷次數",
+        ["For each player, boons included. 0 means no limit."] = "每位玩家分別計算，包括賜福。0表示不限次數。",
+        ["Restart"] = "重新開始",
+        ["Restarts in each room"] = "每個房間的重新開始次數",
+        ["0 means no limit."] = "0表示不限次數。",
+        ["Ask before restarting"] = "重新開始前先確認",
     };
 }

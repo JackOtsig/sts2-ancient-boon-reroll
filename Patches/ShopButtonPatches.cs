@@ -60,8 +60,8 @@ internal static class ShopButtonPatches
         if (screen.GetNodeOrNull<NPauseMenuButton>($"%SlotsContainer/{ButtonName}") is not { } button) return;
 
         var last = Shop.Last(shop.Player);
-        button.Visible = ModMenuPage.ShowShopUndo && last is not null;
-        if (last is null) return;
+        button.Visible = last is not null && Rules.UndoLeft(shop.Player);
+        if (last is null || !button.Visible) return;
         bool can = last.Step.CanUndo;
         button.GetNode<MegaLabel>("Label").SetTextAutoSize(can
             ? L.F("Undo: {0} ({1} gold)", last.Name, last.Cost)

@@ -78,7 +78,7 @@ internal static class RestSitePatches
             visit.Index = optionIndex;
             visit.Undone = false;
             var options = __instance.GetOptionsForPlayer(player);
-            if (optionIndex >= options.Count) return;
+            if (optionIndex >= options.Count || !Rules.Current.UndoRestSites || !Rules.UndoLeft(player)) return;
             var option = options[optionIndex];
             // Options added by other mods haven't been checked, so they can't be undone.
             if (option is UndoRestSiteOption || option.GetType().Assembly != typeof(RestSiteOption).Assembly) return;
@@ -213,14 +213,15 @@ internal sealed class UndoRestSiteOption : RestSiteOption
     internal UndoRestSiteOption(Player owner, RestSitePatches.Choice choice) : base(owner) => Choice = choice;
 
     public override string OptionId => Text.RestSiteUndoId;
-    public override bool IsEnabled => Choice.Step.CanUndo;
+    public override bool IsEnabled => Choice.Step.CanUndo && Rules.UndoLeft(Owner);
     public override IEnumerable<string> AssetPaths => Choice.Option.AssetPaths;
 
     public override LocString Description
     {
         get
         {
-            var text = new LocString(Text.RestSiteTable, IsEnabled ? Text.RestSiteUndoDescription : Text.RestSiteUndoBlocked);
+            var text = new LocString(Text.RestSiteTable, IsEnabled ? Text.RestSiteUndoDescription
+                : Rules.UndoLeft(Owner) ? Text.RestSiteUndoBlocked : Text.RestSiteUndoUsedUp);
             text.Add("Option", Choice.Option.Title.GetFormattedText());
             return text;
         }
@@ -228,7 +229,8 @@ internal sealed class UndoRestSiteOption : RestSiteOption
 
     public override Task<bool> OnSelect()
     {
-        if (!Choice.Step.CanUndo) return Task.FromResult(false);
+        if (!IsEnabled) return Task.FromResult(false);
+        Rules.UndoUsed(Owner);
         Choice.Step.Undo();
         if (Choice.Mended is { Creature: { } creature } mended)
             UndoStep.AdjustHp(mended, creature.CurrentHp - Choice.Hp, creature.MaxHp - Choice.MaxHp);

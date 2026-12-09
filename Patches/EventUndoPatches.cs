@@ -89,7 +89,7 @@ internal static class EventUndoPatches
     {
         try
         {
-            if (Supports(__instance))
+            if (Rules.Current.UndoEvents && Supports(__instance))
                 _visits.AddOrUpdate(__instance, new Visit { Setup = PickSnapshot.SetupState.Take(player) });
         }
         catch (Exception ex) { Main.Logger.Error($"No Undo for this event: {ex}"); }
@@ -124,7 +124,7 @@ internal static class EventUndoPatches
         try
         {
             if (!_visits.TryGetValue(__instance, out var visit) || visit.Pick is not { } pick) return true;
-            if (pick.Player.Creature.IsDead) return true;
+            if (pick.Player.Creature.IsDead || !Rules.UndoLeft(pick.Player)) return true;
             if (pick.WhyNotUndoable() is { } why)
             {
                 Main.Logger.Info($"Undo not offered for {__instance.Id.Entry}: {why}.");
@@ -170,6 +170,7 @@ internal static class EventUndoPatches
     private static async Task Undo(EventModel ev, PickSnapshot pick)
     {
         // An exception from here reaches the game's ChooseOrFinish, which ends the event safely.
+        Rules.UndoUsed(pick.Player);
         pick.Restore();
         ResetToNew(ev);
         await ev.BeginEvent(pick.Player, (EventCombatSynchronizer?)_combatSynchronizer!.GetValue(ev), false);

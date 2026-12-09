@@ -107,6 +107,7 @@ internal static class UndoPatches
 
             var option = ev.CurrentOptions[optionIndex];
             if (option.IsProceed || IsOurs(option.TextKey)) return;
+            if (!Rules.Current.UndoBoons || !Rules.UndoLeft(player)) return;
 
             // Custom-mode Neow options (Draft, Insanity, Sealed Deck) strip Pandora's Box from EVERY
             // player's relic bag; we only snapshot the picker, so those stay un-undoable.
@@ -186,6 +187,7 @@ internal static class UndoPatches
             }
             _picks.Remove(ancient);
 
+            Rules.UndoUsed(pick.Player);
             pick.Restore();
 
             // Same offer, fresh objects: rewind the event Rng to just before this offer was

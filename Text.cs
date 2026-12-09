@@ -18,7 +18,7 @@ namespace Sts2AncientReroll;
 /// The values go through L.T, so they are merged in the player's language (Strings.zhs.cs has the
 /// Chinese; other languages show the English, which beats a crash). Since a language switch drops
 /// our keys, the re-merge picks up the new language too.
-/// { and } in values are SmartFormat variables (UndoCard uses {Card}); avoid them otherwise.
+/// { and } in values are SmartFormat variables (UndoCard uses {Card}, RerollsLeft {Left}); avoid them otherwise.
 /// </summary>
 internal static class Text
 {
@@ -27,6 +27,7 @@ internal static class Text
 
     internal const string RerollTitle = Prefix + "REROLL.title";
     internal const string RerollDescription = Prefix + "REROLL.description";
+    internal const string RerollsLeftDescription = Prefix + "REROLLSLEFT.description";
     internal const string KeepTitle = Prefix + "KEEP.title";
     internal const string KeepDescription = Prefix + "KEEP.description";
     internal const string UndoTitle = Prefix + "UNDO.title";
@@ -41,6 +42,7 @@ internal static class Text
     {
         [RerollTitle] = L.T("Reroll"),
         [RerollDescription] = L.T("Deal a fresh set of boons."),
+        [RerollsLeftDescription] = L.T("Deal a fresh set of boons. Rerolls left: {Left}"),
         [KeepTitle] = L.T("Keep"),
         [KeepDescription] = L.T("Keep this boon and move on."),
         [UndoTitle] = L.T("Undo"),
@@ -78,6 +80,7 @@ internal static class Text
     internal const string RestSiteUndoId = "STS2TIMEMACHINE_UNDO";
     internal const string RestSiteUndoDescription = "OPTION_" + RestSiteUndoId + ".description";
     internal const string RestSiteUndoBlocked = "OPTION_" + RestSiteUndoId + ".descriptionDisabled";
+    internal const string RestSiteUndoUsedUp = "OPTION_" + RestSiteUndoId + ".usedUp";
     private const string RestSiteUndoName = "OPTION_" + RestSiteUndoId + ".name";
 
     /// <summary>False if the text couldn't be added, in which case the option must not be shown.</summary>
@@ -91,6 +94,7 @@ internal static class Text
                 [RestSiteUndoName] = L.T("Undo"),
                 [RestSiteUndoDescription] = L.T("Take back {Option} and choose again."),
                 [RestSiteUndoBlocked] = L.T("Something else has changed since, so this can't be undone."),
+                [RestSiteUndoUsedUp] = L.T("You have no undos left in this room."),
             });
         return table.HasEntry(RestSiteUndoName);
     }

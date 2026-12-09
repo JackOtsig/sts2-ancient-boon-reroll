@@ -30,7 +30,7 @@ The pause menu gets a **Restart Fight** button that puts the fight back to the s
 
 ## Good to know
 
-- There's no limit on any of it.
+- There's no limit on any of it unless you set one (see Settings below).
 - Making the same choice again gives the same result. Undo is for choosing something else.
 - In co-op, everyone undoes their own choices. Events the group votes on are the exception: Undo is put to a vote too.
 - In shops and at rest sites, you can't undo something once anything else has changed, like drinking the potion you bought.
@@ -38,6 +38,16 @@ The pause menu gets a **Restart Fight** button that puts the fight back to the s
 - Three events have no Undo: Battleworn Dummy, Crystal Sphere and War Historian, Repy. Choosing a fight in an event can't be undone either. Restart works for all of these.
 - If an event started the fight, Restart goes back to the start of the event.
 - Restart can't bring back a run you've already lost, and everyone has to be connected to use it.
+
+## Settings
+
+With SSMM (Slay the Spire Mod Menu) 0.2.0 or newer you can choose how much of this you get:
+
+- Turn each part on or off: rerolls, boon undo, ? rooms, card rewards, shops and rest sites.
+- Limit rerolls at each Ancient, and undos in each room. Both count per player, and 0 means no limit.
+- Hide Restart, limit restarts in each room, and choose whether it asks before restarting.
+
+In co-op everyone uses the host's settings, from the next run. Without SSMM you get everything with no limits.
 
 **Co-op:** this mod changes gameplay, so everyone in the lobby needs the same version of it or the game won't let them join.
 
@@ -72,7 +82,9 @@ The code in this repo is under the [MIT license](LICENSE). This is an unofficial
 
 **战斗：**暂停菜单中新增“重新开始战斗”，回到第一回合开始时，起始手牌和敌人都相同。多人游戏中只有房主有此按钮，对所有玩家生效，不会断开连接。
 
-以上均无次数限制。再次做出同样的选择会得到相同的结果。
+默认均无次数限制。再次做出同样的选择会得到相同的结果。
+
+**设置：**使用 SSMM（Slay the Spire Mod Menu）0.2.0 或更新版本时，可以分别开关重掷、撤销赐福、问号房间、卡牌奖励、商店和休息处的撤销，限制每位先古之民的重掷次数和每个房间的撤销次数（按玩家计算，0 表示不限次数），隐藏“重新开始”、限制每个房间的重新开始次数，并选择重新开始前是否确认。多人游戏中从下一局起使用房主的设置。不使用 SSMM 时全部开启且不限次数。
 
 多人游戏中，所有玩家都需要安装相同版本的本模组，否则无法加入。
 

@@ -99,7 +99,7 @@ internal static class Shop
 
     internal static void UndoLast(Player me)
     {
-        if (Last(me) is not { } last || !last.Step.CanUndo) return;
+        if (Last(me) is not { } last || !last.Step.CanUndo || !Rules.UndoLeft(me)) return;
         Send(Sts2TimeMachineShopMessage.Undo);
         TakeBack(me);
     }
@@ -107,6 +107,7 @@ internal static class Shop
     private static void TakeBack(Player player)
     {
         if (!_visits.TryGetValue(player, out var visit) || !visit.Purchases.TryPop(out var last)) return;
+        Rules.UndoUsed(player);
         last.Undo();
         Main.Logger.Info($"Undo: shop purchase taken back for player {player.NetId}, {visit.Purchases.Count} left.");
         if (LocalContext.IsMe(player)) Changed?.Invoke();
@@ -132,7 +133,7 @@ internal static class Shop
         {
             var player = (Player)_player!.GetValue(__instance)!;
             // __1: Lord's Parasol is taking everything for free, as part of another purchase or on arrival.
-            if (__0 is null || __1 || !__instance.IsStocked || !__instance.EnoughGold) return;
+            if (!Rules.Current.UndoPurchases || __0 is null || __1 || !__instance.IsStocked || !__instance.EnoughGold) return;
             if (player.RunState.CurrentRoom is not (MerchantRoom or EventRoom { CanonicalEvent: FakeMerchant })) return;
             if (player.RunState.GameMode.ToString() == "Blitz") return;   // beta only: picks, not purchases
 

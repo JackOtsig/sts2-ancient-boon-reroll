@@ -49,7 +49,7 @@ internal static class CardRewardPatches
     [HarmonyPrefix]
     private static void RememberSet(RewardsSet set)
     {
-        if (set.DisallowSkipping || set.Player.RunState.CurrentRoom is EventRoom) return;
+        if (!Rules.Current.UndoCardRewards || set.DisallowSkipping || set.Player.RunState.CurrentRoom is EventRoom) return;
         foreach (var reward in set.Rewards.OfType<CardReward>()) _sets.AddOrUpdate(reward, set);
     }
 
@@ -79,7 +79,7 @@ internal static class CardRewardPatches
         bool taken = await picking;
         try
         {
-            if (taken && pick.Finish() && Text.Get(Text.UndoCard) is { } text)
+            if (taken && pick.Finish() && Rules.UndoLeft(pick.Reward.Player) && Text.Get(Text.UndoCard) is { } text)
             {
                 var undo = new UndoCardReward(pick, text);
                 pick.Set.Rewards.Add(undo);

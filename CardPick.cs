@@ -210,8 +210,10 @@ internal sealed class UndoCardReward : Reward
 
     protected override Task<bool> OnSelect()
     {
-        bool done = _pick.Undo();
-        if (done) Patches.CardRewardPatches.ShowRow(_pick.Set, _pick.Reward);
-        return Task.FromResult(done);
+        // The last undo may have been used on another card since this row was added.
+        if (!Rules.UndoLeft(Player) || !_pick.Undo()) return Task.FromResult(false);
+        Rules.UndoUsed(Player);
+        Patches.CardRewardPatches.ShowRow(_pick.Set, _pick.Reward);
+        return Task.FromResult(true);
     }
 }
