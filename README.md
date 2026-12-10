@@ -56,6 +56,18 @@ In co-op everyone uses the host's settings, from the next run. Without SSMM you 
 - If you save and quit while you're at an Ancient, you get its original offer back when you reload, without your rerolls.
 - The mod's own text is in English or Simplified Chinese, following the game's language setting (Traditional Chinese too).
 
+![](docs/image.png)
+
+![](docs/01-ssmm-tm-ancient.png)
+
+![](docs/02-ssmm-tm-boon-undo.png)
+
+![](docs/03-ssmm-tm-reward-undo.png)
+
+![](docs/04-ssmm-tm-rest-undo.png)
+
+![](docs/05-ssmm-tm-pause.png)
+
 ## Building
 
 You need the .NET 9 SDK. Run `dotnet build -c Release`. It uses your installed copy of the game if it finds one, and public reference assemblies if it doesn't. The mod is `bin/Release/net9.0/Sts2AncientReroll.dll` plus `Sts2AncientReroll.json`.

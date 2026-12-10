@@ -22,7 +22,7 @@ namespace Sts2AncientReroll;
 public static class Main
 {
     public const string ModId = "Sts2AncientReroll";
-    public const string Version = "0.6.0";
+    public const string Version = "0.6.1";
 
     /// <summary>The game build this was verified against. Keep in step with the csproj + manifest.</summary>
     public const string VerifiedAgainstGameVersion = "0.111.1";
