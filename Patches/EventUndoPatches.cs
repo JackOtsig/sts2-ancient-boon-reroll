@@ -95,14 +95,13 @@ internal static class EventUndoPatches
         catch (Exception ex) { Main.Logger.Error($"No Undo for this event: {ex}"); }
     }
 
-    [HarmonyPatch(typeof(EventSynchronizer), "ChooseOptionForEvent")]
-    [HarmonyPrefix]
-    private static void SnapshotBeforeFirstChoice(EventSynchronizer __instance, Player player)
+    /// <summary>Called by <see cref="UndoPatches.BeforeChoice"/>.</summary>
+    internal static void SnapshotBeforeFirstChoice(EventSynchronizer synchronizer, Player player)
     {
         try
         {
-            var ev = __instance.Events.FirstOrDefault(e => e.Owner == player);
-            if (ev is null || ev.IsFinished || !_visits.TryGetValue(ev, out var visit)) return;
+            var ev = synchronizer.GetEventForPlayer(player);
+            if (ev.IsFinished || !_visits.TryGetValue(ev, out var visit)) return;
             visit.Pick ??= PickSnapshot.Take(player, visit.Setup);
         }
         catch (Exception ex) { Main.Logger.Error($"No Undo for this event: {ex}"); }

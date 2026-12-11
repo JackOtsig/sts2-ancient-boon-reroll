@@ -22,7 +22,7 @@ namespace Sts2AncientReroll;
 public static class Main
 {
     public const string ModId = "Sts2AncientReroll";
-    public const string Version = "0.6.1";
+    public const string Version = "0.6.2";
 
     /// <summary>The game build this was verified against. Keep in step with the csproj + manifest.</summary>
     public const string VerifiedAgainstGameVersion = "0.111.1";
@@ -41,6 +41,7 @@ public static class Main
             Enable(harmony, "Rules", Rules.Resolve, typeof(Rules.SoloRun), typeof(Rules.CoOp));
             Enable(harmony, "Reroll", Patches.AncientRerollPatch.Resolve, typeof(Patches.AncientRerollPatch));
             Enable(harmony, "Boon undo", Patches.UndoPatches.Resolve, typeof(Patches.UndoPatches));
+            Enable(harmony, "Choice snapshots", static (out string? error) => { error = null; return true; }, typeof(Patches.UndoPatches.BeforeChoice));
             Enable(harmony, "Event undo", Patches.EventUndoPatches.Resolve, typeof(Patches.EventUndoPatches));
             Enable(harmony, "Card reward undo", Patches.CardRewardPatches.Resolve, typeof(Patches.CardRewardPatches));
             Enable(harmony, "Shop undo", Shop.Resolve, typeof(Shop), typeof(Shop.Listener), typeof(Patches.ShopButtonPatches));

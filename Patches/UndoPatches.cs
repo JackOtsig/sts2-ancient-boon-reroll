@@ -63,13 +63,10 @@ internal static class UndoPatches
         _wrapper = AccessTools.Method(typeof(AncientEventModel), "GenerateInitialOptionsWrapper");
         _setEventState = AccessTools.Method(typeof(EventModel), "SetEventState",
             new[] { typeof(LocString), typeof(IEnumerable<EventOption>) });
-        var chooseForEvent = AccessTools.Method(typeof(EventSynchronizer), "ChooseOptionForEvent",
-            new[] { typeof(Player), typeof(int) });
 
         error = _done is null ? "AncientEventModel.Done not found"
               : _wrapper is null ? "AncientEventModel.GenerateInitialOptionsWrapper not found"
               : _setEventState is null ? "EventModel.SetEventState not found"
-              : chooseForEvent is null ? "EventSynchronizer.ChooseOptionForEvent(Player, int) not found"
               : null;
 
         if (error is null && !PickSnapshot.Resolve(out error)) { }
@@ -94,14 +91,32 @@ internal static class UndoPatches
 
     // ------------------------------------------------------------------ 2. snapshot before a pick
 
-    [HarmonyPatch(typeof(EventSynchronizer), "ChooseOptionForEvent")]
-    [HarmonyPrefix]
-    private static void SnapshotBeforePick(EventSynchronizer __instance, Player player, int optionIndex)
+    /// <summary>
+    /// Both undos start here. Game 0.115.0 makes a choice wait until the player's previous one has
+    /// finished, so ChooseOptionForEvent can run long before the choice does. GetChosenOption (new in
+    /// 0.115.0) always runs right before it.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class BeforeChoice
+    {
+        private static MethodBase TargetMethod() =>
+            typeof(EventSynchronizer).GetMethod("GetChosenOption", AccessTools.all)
+            ?? AccessTools.Method(typeof(EventSynchronizer), "ChooseOptionForEvent");
+
+        [HarmonyPrefix]
+        private static void Snapshot(EventSynchronizer __instance, Player player, int optionIndex)
+        {
+            SnapshotBeforePick(__instance, player, optionIndex);
+            EventUndoPatches.SnapshotBeforeFirstChoice(__instance, player);
+        }
+    }
+
+    private static void SnapshotBeforePick(EventSynchronizer synchronizer, Player player, int optionIndex)
     {
         try
         {
             if (!Enabled) return;
-            var ev = __instance.Events.FirstOrDefault(e => e.Owner == player);
+            var ev = synchronizer.GetEventForPlayer(player);
             if (ev is not AncientEventModel || ev.IsFinished) return;
             if (optionIndex < 0 || optionIndex >= ev.CurrentOptions.Count) return;
 
