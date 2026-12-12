@@ -171,10 +171,25 @@ internal static class RoomRestart
         }
 
         var save = _roomStart!;
+        KeepMapDrawings(save);
         if (_countedRoom != ThisRoom()) (_countedRoom, _restarts) = (ThisRoom(), 0);
         _restarts++;
         Main.Logger.Info($"Restarting the room ({net.Type}).");
         await Reload(net, save, () => { if (net.Type == NetGameType.Host) net.SendMessage(new Sts2TimeMachineRestartMessage { run = save }); });
+    }
+
+    /// <summary>
+    /// The map drawings as they are now, not as they were when the room began. A loaded run (Continue,
+    /// or a restart) enters its room before the game puts the drawings back, so the room-start copy
+    /// can have none. Drawings aren't game state, so lines drawn during the fight are kept too.
+    /// </summary>
+    private static void KeepMapDrawings(SerializableRun save)
+    {
+        try
+        {
+            if (NRun.Instance?.GlobalUi.MapScreen.Drawings.GetSerializableMapDrawings() is { } now) save.MapDrawings = now;
+        }
+        catch (Exception ex) { Main.Logger.Warn($"Could not keep the map drawings: {ex.Message}"); }
     }
 
     // ------------------------------------------------------------------ client
