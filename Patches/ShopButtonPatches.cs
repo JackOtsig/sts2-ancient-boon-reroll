@@ -64,7 +64,7 @@ internal static class ShopButtonPatches
         if (last is null || !button.Visible) return;
         bool can = last.Step.CanUndo;
         button.GetNode<MegaLabel>("Label").SetTextAutoSize(can
-            ? L.F("Undo: {0} ({1} gold)", last.Name, last.Cost)
+            ? L.F(last.IsSale ? "Undo sale: {0} ({1} gold)" : "Undo: {0} ({1} gold)", last.Name, last.Cost)
             : L.F("Can't undo: {0}", last.Name));
         if (can != button.IsEnabled) { if (can) button.Enable(); else button.Disable(); }
     }

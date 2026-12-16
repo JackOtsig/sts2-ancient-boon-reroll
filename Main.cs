@@ -22,7 +22,7 @@ namespace Sts2AncientReroll;
 public static class Main
 {
     public const string ModId = "Sts2AncientReroll";
-    public const string Version = "0.6.3";
+    public const string Version = "0.6.4";
 
     /// <summary>The game build this was verified against. Keep in step with the csproj + manifest.</summary>
     public const string VerifiedAgainstGameVersion = "0.111.1";
@@ -45,7 +45,7 @@ public static class Main
             Enable(harmony, "Event undo", Patches.EventUndoPatches.Resolve, typeof(Patches.EventUndoPatches));
             Enable(harmony, "Card reward undo", Patches.CardRewardPatches.Resolve, typeof(Patches.CardRewardPatches));
             Enable(harmony, "Shop undo", Shop.Resolve, typeof(Shop), typeof(Shop.Listener), typeof(Patches.ShopButtonPatches));
-            Enable(harmony, "Rest site undo", Patches.RestSitePatches.Resolve, typeof(Patches.RestSitePatches));
+            Enable(harmony, "Rest site undo", Patches.RestSitePatches.Resolve, typeof(Patches.RestSitePatches), typeof(RestLedger));
             Enable(harmony, "Room restart", RoomRestart.Resolve, typeof(RoomRestart), typeof(Patches.PauseMenuPatches));
 
             // 0.2.1: the potion belt display never shrinks on its own, so an Undo that takes potion

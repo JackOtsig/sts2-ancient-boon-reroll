@@ -26,6 +26,7 @@ internal static partial class L
         // Undo in a shop: item name, then price
         ["Undo: {0} ({1} gold)"] = "撤销：{0}（{1}金币）",
         ["Can't undo: {0}"] = "无法撤销：{0}",
+        ["Undo sale: {0} ({1} gold)"] = "撤销出售：{0}（{1}金币）",
 
         // Undo at a rest site ({Option} is the game's name for what was chosen)
         ["Take back {Option} and choose again."] = "撤回{Option}，重新选择。",

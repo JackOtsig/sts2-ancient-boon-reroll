@@ -147,12 +147,13 @@ internal static class Shop
     private static void AfterPurchase(Purchase? __state, ref Task<bool> __result)
     {
         if (__state is null) return;
-        var buying = Remember(__result, __state);
+        var buying = Remember(__result, __state, tell: true);
         VisitOf(__state.Step.Player).Buying = buying;
         __result = buying;
     }
 
-    private static async Task<bool> Remember(Task<bool> buying, Purchase purchase)
+    /// <param name="tell">On the regular branch, whether the other machines need telling (they don't for a sale).</param>
+    private static async Task<bool> Remember(Task<bool> buying, Purchase purchase, bool tell)
     {
         bool bought = false;
         var player = purchase.Step.Player;
@@ -162,7 +163,7 @@ internal static class Shop
             bool undoable = bought && purchase.Step.Finish();
             if (undoable) VisitOf(player).Purchases.Push(purchase);
             else if (bought) VisitOf(player).Purchases.Clear();   // can't be undone, so nothing before it can
-            if (!_shopsAreShared)
+            if (tell && !_shopsAreShared)
                 Send(undoable ? Sts2TimeMachineShopMessage.Bought : Sts2TimeMachineShopMessage.NotBought);
             // Refresh the button once this task counts as finished.
             if (LocalContext.IsMe(player)) _ = RefreshLater();
@@ -176,6 +177,77 @@ internal static class Shop
         Changed?.Invoke();
     }
 
+    // ------------------------------------------------------------------ Potion Toss sales (optional)
+
+    /// <summary>
+    /// A potion sold with Potion Toss is one more step in the list, so it doesn't stop the purchases
+    /// before it from being undone: Undo takes the sale back first (potion back, gold returned), then
+    /// those. The sale is a game action every machine runs, so every machine records it by itself and
+    /// nothing is sent. Without Potion Toss none of this is hooked up.
+    /// </summary>
+    internal static class PotionSales
+    {
+        private static bool _tried;
+        private static FieldInfo? _seller, _slot;
+
+        /// <summary>When a run starts. Potion Toss loads after this mod, so it isn't there at startup.</summary>
+        internal static void HookUp()
+        {
+            if (_tried) return;
+            try
+            {
+                if (AccessTools.TypeByName("Sts2PotionToss.Sts2PotionTossSellAction") is not { } sale) return;   // not installed
+                _tried = true;
+                _seller = AccessTools.Field(sale, "_seller");
+                _slot = AccessTools.Field(sale, "_slot");
+                var execute = AccessTools.Method(sale, "ExecuteAction");
+                if (_seller?.FieldType != typeof(Player) || _slot?.FieldType != typeof(int) || execute is null)
+                {
+                    Main.Logger.Warn("This version of Potion Toss isn't recognised, so its sales can't be undone.");
+                    return;
+                }
+                new Harmony(Main.ModId + ".PotionToss").Patch(execute,
+                    prefix: new HarmonyMethod(typeof(PotionSales), nameof(BeforeSale)),
+                    postfix: new HarmonyMethod(typeof(PotionSales), nameof(AfterSale)));
+                Main.Logger.Info("Potion Toss sales can be undone.");
+            }
+            catch (Exception ex) { Main.Logger.Error($"Potion Toss sales can't be undone: {ex}"); }
+        }
+
+        /// <summary>The sale, and the seller's gold and potion count before it.</summary>
+        private sealed record Sale(Purchase Purchase, int Gold, int Potions);
+
+        private static void BeforeSale(object __instance, out Sale? __state)
+        {
+            __state = null;
+            try
+            {
+                var player = (Player)_seller!.GetValue(__instance)!;
+                if (!Rules.Current.UndoPurchases || player.RunState.CurrentRoom is not MerchantRoom) return;
+                if (player.GetPotionAtSlotIndex((int)_slot!.GetValue(__instance)!) is not { } potion) return;
+                __state = new Sale(new Purchase(player, potion.Title.GetFormattedText()), player.Gold, player.Potions.Count());
+            }
+            catch (Exception ex) { Main.Logger.Error($"No Undo for this sale: {ex}"); }
+        }
+
+        private static void AfterSale(Sale? __state, ref Task __result)
+        {
+            if (__state is null) return;
+            var selling = Remember(Sold(__result, __state), __state.Purchase, tell: false);
+            VisitOf(__state.Purchase.Step.Player).Buying = selling;
+            __result = selling;
+        }
+
+        private static async Task<bool> Sold(Task selling, Sale sale)
+        {
+            await selling;
+            var player = sale.Purchase.Step.Player;
+            sale.Purchase.Cost = player.Gold - sale.Gold;
+            // Potion Toss drops a sale whose potion has gone, and never charges for one.
+            return sale.Purchase.Cost > 0 && player.Potions.Count() < sale.Potions;
+        }
+    }
+
     // ------------------------------------------------------------------ the other machines
 
     [HarmonyPatch]
@@ -184,8 +256,11 @@ internal static class Shop
         /// <summary>The buffer is new for every run, and holds messages until we're in the same room.</summary>
         [HarmonyPatch(typeof(RunManager), nameof(RunManager.Launch))]
         [HarmonyPostfix]
-        private static void Listen() =>
+        private static void Listen()
+        {
             RunManager.Instance.RunLocationTargetedBuffer.RegisterMessageHandler<Sts2TimeMachineShopMessage>(OnMessage);
+            PotionSales.HookUp();
+        }
     }
 
     private static void Send(byte kind)
@@ -246,7 +321,16 @@ internal sealed class Purchase
 
     internal UndoStep Step { get; }
     internal string Name { get; } = "";
-    internal int Cost { get; }
+    internal int Cost { get; set; }
+    internal bool IsSale { get; }
+
+    /// <summary>A potion sold to the shopkeeper with Potion Toss. The shop's stock doesn't change.</summary>
+    internal Purchase(Player player, string potion)
+    {
+        Step = new UndoStep(player);
+        Name = potion;
+        IsSale = true;
+    }
 
     /// <param name="shop">Null on another player's machine on the regular branch, which has no copy of the shop.</param>
     internal Purchase(Player player, MerchantInventory? shop, MerchantEntry? bought)

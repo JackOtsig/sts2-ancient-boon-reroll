@@ -18,7 +18,7 @@ After you take a card, the rewards list gets an **Undo** row until you move on. 
 
 ## Shops
 
-An **Undo** button names your last purchase and takes it back: you get your gold, and the item goes back on sale at the same price. Press it again for the purchase before that. It works for cards, relics, potions and card removal.
+An **Undo** button names your last purchase and takes it back: you get your gold, and the item goes back on sale at the same price. Press it again for the purchase before that. It works for cards, relics, potions and card removal. If you also use Potion Toss, a potion you sell to the shopkeeper can be undone the same way.
 
 ## Rest sites
 
@@ -88,7 +88,7 @@ The code in this repo is under the [MIT license](LICENSE). This is an unofficial
 
 **卡牌奖励：**拿走一张牌后，奖励列表中会出现“撤销”，离开前都可以把牌放回去重新选择。
 
-**商店：**“撤销”按钮会显示你最近一次购买的物品，点击即可退回：金币返还，物品以原价重新上架。可以逐个撤销，卡牌、遗物、药水和移除卡牌都支持。买来的药水喝掉之后就不能撤销了。
+**商店：**“撤销”按钮会显示你最近一次购买的物品，点击即可退回：金币返还，物品以原价重新上架。可以逐个撤销，卡牌、遗物、药水和移除卡牌都支持。如果同时使用 Potion Toss，卖给商人的药水也可以这样撤销。买来的药水喝掉之后就不能撤销了。
 
 **休息处：**做出选择后，可以撤销并重新选择。
 

@@ -4,9 +4,11 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Sync;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -34,21 +36,19 @@ internal static class RestSitePatches
         internal required RestSiteOption Option;
         internal required UndoStep Step;
         internal required List<RestSiteOption> Offer;
-        /// <summary>Mend heals someone else: who, and their HP before, then how much they gained.</summary>
-        internal Player? Mended;
-        internal int Hp, MaxHp;
+        internal required RestLedger.Entry Entry;
     }
 
     private sealed class Visit
     {
         internal Choice? Current;
+        internal RestLedger.Entry? Entry;
+        internal Task Choosing = Task.CompletedTask;
         internal int Index;
         internal bool Undone, Spares;
     }
 
     private static readonly ConditionalWeakTable<Player, Visit> _visits = new();
-    private static readonly AsyncLocal<Choice?> _mending = new();
-    private static System.Reflection.MethodInfo? _owner;
     private static AccessTools.FieldRef<NRestSiteRoom, NProceedButton>? _proceed;
     private static AccessTools.FieldRef<NRestSiteCharacter, Control?>? _confirmation;
 
@@ -60,29 +60,41 @@ internal static class RestSitePatches
             _confirmation = AccessTools.FieldRefAccess<NRestSiteCharacter, Control?>("_selectedOptionConfirmation");
         }
         catch (Exception ex) { error = ex.Message; return false; }
-        _owner = AccessTools.PropertyGetter(typeof(RestSiteOption), "Owner");
-        if (_owner is null) { error = "RestSiteOption.Owner not found"; return false; }
         return PickSnapshot.Resolve(out error);
     }
 
     // ------------------------------------------------------------------ every machine
 
+    [HarmonyPatch(typeof(RestSiteSynchronizer), nameof(RestSiteSynchronizer.BeginRestSite))]
+    [HarmonyPostfix]
+    private static void Arrive(RestSiteSynchronizer __instance)
+    {
+        try { RestLedger.Begin(RunManager.Instance.DebugOnlyGetState()?.Players ?? []); }
+        catch (Exception ex) { Main.Logger.Error($"Rest site HP record failed: {ex}"); }
+    }
+
     [HarmonyPatch(typeof(RestSiteSynchronizer), "ChooseOption")]
     [HarmonyPrefix]
     private static void BeforeChoice(RestSiteSynchronizer __instance, Player player, int optionIndex)
     {
+        RestLedger.StopRecordingHere();
         try
         {
             var visit = _visits.GetOrCreateValue(player);
             visit.Current = null;
+            visit.Entry = null;
             visit.Index = optionIndex;
             visit.Undone = false;
             var options = __instance.GetOptionsForPlayer(player);
-            if (optionIndex >= options.Count || !Rules.Current.UndoRestSites || !Rules.UndoLeft(player)) return;
+            if (optionIndex >= options.Count || options[optionIndex] is UndoRestSiteOption) return;
+
+            // Every choice's heals are recorded, undoable or not: Undo works out HP from all of them.
+            visit.Entry = RestLedger.Start();
+            if (!Rules.Current.UndoRestSites || !Rules.UndoLeft(player)) return;
             var option = options[optionIndex];
             // Options added by other mods haven't been checked, so they can't be undone.
-            if (option is UndoRestSiteOption || option.GetType().Assembly != typeof(RestSiteOption).Assembly) return;
-            visit.Current = new Choice { Option = option, Offer = options.ToList(), Step = new UndoStep(player) };
+            if (option.GetType().Assembly != typeof(RestSiteOption).Assembly) return;
+            visit.Current = new Choice { Option = option, Offer = options.ToList(), Step = new UndoStep(player), Entry = visit.Entry };
         }
         catch (Exception ex) { Main.Logger.Error($"No Undo for this rest site choice: {ex}"); }
     }
@@ -110,11 +122,6 @@ internal static class RestSitePatches
             }
 
             if (visit.Current is not { } choice || !choice.Step.Finish()) return;
-            if (choice.Mended is { } mended)
-            {
-                choice.Hp = mended.Creature.CurrentHp - choice.Hp;
-                choice.MaxHp = mended.Creature.MaxHp - choice.MaxHp;
-            }
             if (!Text.AddRestSiteText()) return;
 
             if (__result)
@@ -139,35 +146,49 @@ internal static class RestSitePatches
 
     [HarmonyPatch(typeof(RestSiteSynchronizer), "ChooseOption")]
     [HarmonyPostfix]
-    private static void AfterChoice(RestSiteSynchronizer __instance, Player player, ref Task<bool> __result) =>
-        __result = Tidy(__instance, player, __result);
-
-    private static async Task<bool> Tidy(RestSiteSynchronizer synchronizer, Player player, Task<bool> choosing)
+    private static void AfterChoice(RestSiteSynchronizer __instance, Player player, ref Task<bool> __result)
     {
-        bool chosen = await choosing;
+        // The choice itself already has the entry (an async method keeps what was set when it began).
+        // Clear it here so whatever the caller does next isn't recorded as part of this choice.
+        RestLedger.StopRecordingHere();
+        __result = Tidy(__instance, player, __result, _visits.TryGetValue(player, out var visit) ? visit.Entry : null);
+        _visits.GetOrCreateValue(player).Choosing = __result;
+    }
+
+    /// <summary>
+    /// Another player's next choice can arrive before this machine has finished their last one (Mend
+    /// waits for its target to come over the network). Its index is for the list as it will be, so
+    /// hold it until then. Their own machine never sends one early: its buttons wait too.
+    /// </summary>
+    [HarmonyPatch(typeof(RestSiteSynchronizer), "HandleRestSiteOptionChosenMessage")]
+    [HarmonyPrefix]
+    private static bool WaitForTheLastChoice(RestSiteSynchronizer __instance, OptionIndexChosenMessage message, ulong senderId)
+    {
+        if (RunManager.Instance.DebugOnlyGetState()?.GetPlayer(senderId) is not { } player
+            || !_visits.TryGetValue(player, out var visit) || visit.Choosing.IsCompleted) return true;
+        TaskHelper.RunSafely(Later(visit.Choosing, __instance, message, senderId));
+        return false;
+    }
+
+    private static async Task Later(Task choosing, RestSiteSynchronizer synchronizer, OptionIndexChosenMessage message, ulong senderId)
+    {
+        try { await choosing; } catch { /* the game reports its own failures */ }
+        // Back through the game's handler, and this check: another may have started in the meantime.
+        AccessTools.Method(typeof(RestSiteSynchronizer), "HandleRestSiteOptionChosenMessage")
+            .Invoke(synchronizer, new object[] { message, senderId });
+    }
+
+    private static async Task<bool> Tidy(RestSiteSynchronizer synchronizer, Player player, Task<bool> choosing, RestLedger.Entry? entry)
+    {
+        bool chosen = false;
+        try { chosen = await choosing; }
+        finally { if (!chosen && entry is not null) RestLedger.Drop(entry); }
         if (_visits.TryGetValue(player, out var visit) && visit.Spares)
         {
             visit.Spares = false;
             (synchronizer.GetOptionsForPlayer(player) as List<RestSiteOption>)?.RemoveAll(o => o is not UndoRestSiteOption);
         }
         return chosen;
-    }
-
-    /// <summary>Mend heals another player. Remember who, and their HP right before it happens.</summary>
-    [HarmonyPatch(typeof(MendRestSiteOption), nameof(MendRestSiteOption.OnSelect))]
-    [HarmonyPrefix]
-    private static void BeforeMend(MendRestSiteOption __instance)
-    {
-        var owner = (Player?)_owner!.Invoke(__instance, null);
-        _mending.Value = owner is not null && _visits.TryGetValue(owner, out var visit) ? visit.Current : null;
-    }
-
-    [HarmonyPatch(typeof(MendRestSiteOption), nameof(MendRestSiteOption.GetHealAmount))]
-    [HarmonyPrefix]
-    private static void MendTarget(Player player)
-    {
-        if (_mending.Value is not { } choice) return;   // only asked so it can be shown
-        (choice.Mended, choice.Hp, choice.MaxHp) = (player, player.Creature.CurrentHp, player.Creature.MaxHp);
     }
 
     // ------------------------------------------------------------------ the local player's screen
@@ -231,9 +252,7 @@ internal sealed class UndoRestSiteOption : RestSiteOption
     {
         if (!IsEnabled) return Task.FromResult(false);
         Rules.UndoUsed(Owner);
-        Choice.Step.Undo();
-        if (Choice.Mended is { Creature: { } creature } mended)
-            UndoStep.AdjustHp(mended, creature.CurrentHp - Choice.Hp, creature.MaxHp - Choice.MaxHp);
+        RestLedger.Undo(Choice.Entry, Owner, Choice.Step.Undo);
         Main.Logger.Info($"Undo: rest site {Choice.Option.OptionId} taken back for player {Owner.NetId}.");
         return Task.FromResult(true);
     }
