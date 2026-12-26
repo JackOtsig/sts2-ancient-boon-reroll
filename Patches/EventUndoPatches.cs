@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace Sts2AncientReroll.Patches;
 
@@ -28,6 +29,10 @@ namespace Sts2AncientReroll.Patches;
 /// BeginEvent runs on it again. Its random stream comes from the run seed and the snapshot rewinds
 /// everything else it draws from, so it makes the same offer, and the same choice gives the same result.
 ///
+/// NOT PAST A TRADE: if the player has traded since their first choice, Undo says it can't and leaves only
+/// Proceed. The button is still there, because a trade can land before the last page on one machine and after
+/// it on another. That is also why nothing else is checked: a potion used in that gap would do the same.
+///
 /// WHICH EVENTS: all 62 were read for this (0.111.1 and beta 0.114.0). Left out, see
 /// <see cref="Supports"/>: five that don't work like the rest, and events added by other mods,
 /// which nobody has checked. Choosing a fight also ends Undo. The host's Restart covers those.
@@ -42,6 +47,7 @@ internal static class EventUndoPatches
     {
         internal required PickSnapshot.SetupState Setup;
         internal PickSnapshot? Pick;
+        internal bool? GroupCanUndo;
     }
 
     /// <summary>One per event object: one per player, on every machine.</summary>
@@ -136,9 +142,8 @@ internal static class EventUndoPatches
 
             var options = new[]
             {
-                new EventOption(__instance, () => Proceed(__instance, description), ProceedKey)
-                    .ThatWontSaveToChoiceHistory(),
-                new EventOption(__instance, () => Undo(__instance, pick), title, text, UndoKey, Array.Empty<IHoverTip>())
+                ProceedOption(__instance, description),
+                new EventOption(__instance, () => Undo(__instance, visit, description), title, text, UndoKey, Array.Empty<IHoverTip>())
                     .ThatWontSaveToChoiceHistory(),
             };
             pick.MarkPickFinished();
@@ -151,6 +156,9 @@ internal static class EventUndoPatches
             return true;
         }
     }
+
+    private static EventOption ProceedOption(EventModel ev, LocString description) =>
+        new EventOption(ev, () => Proceed(ev, description), ProceedKey).ThatWontSaveToChoiceHistory();
 
     private static Task Proceed(EventModel ev, LocString description)
     {
@@ -166,15 +174,42 @@ internal static class EventUndoPatches
         return Task.CompletedTask;
     }
 
-    private static async Task Undo(EventModel ev, PickSnapshot pick)
+    private static async Task Undo(EventModel ev, Visit visit, LocString description)
     {
         // An exception from here reaches the game's ChooseOrFinish, which ends the event safely.
-        Rules.UndoUsed(pick.Player);
+        var pick = visit.Pick!;
+        var player = pick.Player;
+        if (!CanUndo(ev, visit))
+        {
+            Main.Logger.Info($"Undo: {ev.Id.Entry} left as it is for player {player.NetId}, there has been a trade since.");
+            _setEventState!.Invoke(ev, new object[] { Text.Get(Text.UndoBlocked) ?? description, new[] { ProceedOption(ev, description) } });
+            return;
+        }
+        Rules.UndoUsed(player);
         pick.Restore();
         ResetToNew(ev);
-        await ev.BeginEvent(pick.Player, (EventCombatSynchronizer?)_combatSynchronizer!.GetValue(ev), false);
-        if (LocalContext.IsMe(pick.Player)) ResetPicture(ev);
-        Main.Logger.Info($"Undo: {ev.Id.Entry} started again for player {pick.Player.NetId}.");
+        await ev.BeginEvent(player, (EventCombatSynchronizer?)_combatSynchronizer!.GetValue(ev), false);
+        if (LocalContext.IsMe(player)) ResetPicture(ev);
+        Main.Logger.Info($"Undo: {ev.Id.Entry} started again for player {player.NetId}.");
+    }
+
+    /// <summary>
+    /// In a group event everyone has to stay on the same page, so one player's trade stops Undo for all.
+    /// The first copy to run the choice decides for every copy, since undoing one changes what the next would see.
+    /// </summary>
+    private static bool CanUndo(EventModel ev, Visit visit)
+    {
+        var pick = visit.Pick!;
+        if (!ev.IsShared) return !pick.TradedSince;
+        if (visit.GroupCanUndo is null)
+        {
+            var group = new List<Visit>();
+            foreach (var player in pick.Player.RunState.Players)
+                if (_visits.TryGetValue(RunManager.Instance.EventSynchronizer.GetEventForPlayer(player), out var other)) group.Add(other);
+            bool can = group.All(v => v.Pick is not { TradedSince: true });
+            foreach (var other in group) other.GroupCanUndo = can;
+        }
+        return visit.GroupCanUndo ?? !pick.TradedSince;
     }
 
     /// <summary>Put the event's own fields (counters, rolled cards and relics) back to a new copy's.</summary>

@@ -35,6 +35,7 @@ internal static class Text
     internal const string ConfirmPage = Prefix + "CONFIRM.description";
     internal const string NoUndoPage = Prefix + "NOUNDO.description";
     internal const string EventUndoDescription = Prefix + "EVENTUNDO.description";
+    internal const string UndoBlocked = Prefix + "UNDOBLOCKED.description";
     internal const string UndoCard = Prefix + "UNDOCARD";
 
     /// <summary>Built per merge so the text matches the game's language at that moment.</summary>
@@ -50,6 +51,7 @@ internal static class Text
         [ConfirmPage] = L.T("Keep this boon, or take it back and choose again?"),
         [NoUndoPage] = L.T("This boon changes the map, so it can't be undone."),
         [EventUndoDescription] = L.T("Go back to the start of this event and choose again."),
+        [UndoBlocked] = L.T("Something else has changed since, so this can't be undone."),
         [UndoCard] = L.T("Undo") + ": {Card}",
     };
 

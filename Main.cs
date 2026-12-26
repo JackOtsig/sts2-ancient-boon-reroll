@@ -22,7 +22,7 @@ namespace Sts2AncientReroll;
 public static class Main
 {
     public const string ModId = "Sts2AncientReroll";
-    public const string Version = "0.6.4";
+    public const string Version = "0.6.5";
 
     /// <summary>The game build this was verified against. Keep in step with the csproj + manifest.</summary>
     public const string VerifiedAgainstGameVersion = "0.111.1";
@@ -39,6 +39,7 @@ public static class Main
             // that feature's patches rather than binding something half-working.
             // First: without the host's rules, players with different settings would desync.
             Enable(harmony, "Rules", Rules.Resolve, typeof(Rules.SoloRun), typeof(Rules.CoOp));
+            Enable(harmony, "Trade check", static (out string? error) => { error = null; return true; }, typeof(Trades));
             Enable(harmony, "Reroll", Patches.AncientRerollPatch.Resolve, typeof(Patches.AncientRerollPatch));
             Enable(harmony, "Boon undo", Patches.UndoPatches.Resolve, typeof(Patches.UndoPatches));
             Enable(harmony, "Choice snapshots", static (out string? error) => { error = null; return true; }, typeof(Patches.UndoPatches.BeforeChoice));

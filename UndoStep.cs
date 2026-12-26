@@ -36,7 +36,8 @@ internal sealed class UndoStep
         return true;
     }
 
-    internal bool CanUndo => _after is not null && _after == Belongings();
+    /// <summary>A trade counts even if it came before <see cref="Finish"/>, where it looks like part of what the player did.</summary>
+    internal bool CanUndo => _after is not null && !_before.TradedSince && _after == Belongings();
 
     internal void Undo()
     {

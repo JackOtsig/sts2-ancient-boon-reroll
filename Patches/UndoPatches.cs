@@ -200,6 +200,15 @@ internal static class UndoPatches
                 Main.Logger.Warn("Undo chosen but no snapshot exists; keeping the boon instead.");
                 return Keep(ancient);
             }
+            if (pick.TradedSince)
+            {
+                Main.Logger.Info($"Undo: {ancient.Id.Entry} left as it is for player {pick.Player.NetId}, there has been a trade since.");
+                var blocked = Text.Get(Text.UndoBlocked);
+                var keep = BuildOption(ancient, KeepKey, Text.KeepTitle, Text.KeepDescription, () => Keep(ancient));
+                if (blocked is null || keep is null) return Keep(ancient);
+                _setEventState!.Invoke(ancient, new object[] { blocked, new[] { keep } });
+                return Task.CompletedTask;
+            }
             _picks.Remove(ancient);
 
             Rules.UndoUsed(pick.Player);

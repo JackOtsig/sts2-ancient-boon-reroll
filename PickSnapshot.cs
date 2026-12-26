@@ -43,10 +43,12 @@ internal sealed class PickSnapshot
     private readonly HistorySnapshot? _history;
     private readonly RunLevelSnapshot _runLevel;
     private readonly object? _map;
+    private readonly int _tradesBefore;
 
     private PickSnapshot(Player player, SetupState? setup)
     {
         _player = player;
+        _tradesBefore = Trades.Count(player);
         _save = player.ToSerializable();
         if (setup is not null)
         {
@@ -80,6 +82,12 @@ internal sealed class PickSnapshot
     }
 
     internal Player Player => _player;
+
+    /// <summary>
+    /// The player has traded since this was taken, so <see cref="Restore"/> would destroy what they got and
+    /// copy what they gave.
+    /// </summary>
+    internal bool TradedSince => _tradesBefore != Trades.Count(_player);
 
     /// <summary>The pick has resolved; remember what the shared state looks like now.</summary>
     internal void MarkPickFinished() => _runLevel.MarkPickFinished();
