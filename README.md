@@ -59,15 +59,21 @@ In co-op everyone uses the host's settings, from the next run. Without SSMM you 
 
 ![](docs/image.png)
 
-![](docs/01-ssmm-tm-ancient.png)
+![](docs/01-reroll.png)
 
-![](docs/02-ssmm-tm-boon-undo.png)
+![](docs/02-boon-undo.png)
 
-![](docs/03-ssmm-tm-reward-undo.png)
+![](docs/03-reward-undo.png)
 
-![](docs/04-ssmm-tm-rest-undo.png)
+![](docs/04-shop-undo.png)
 
-![](docs/05-ssmm-tm-pause.png)
+![](docs/05-event-undo.png)
+
+![](docs/06-rest-undo.png)
+
+![](docs/07-restart.png)
+
+![](docs/08-settings.png)
 
 ## Building
 
